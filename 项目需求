@@ -1,0 +1,97 @@
+开发一个本地运行的Python工具，用于根据用户输入自动生成结构化PPT内容，并导出为符合公司模板的 .pptx 文件。
+重点不是美观，而是：
+* 内容结构正确
+* 表达符合“结论先行”的汇报逻辑
+* 可直接用于业务汇报（只需少量修改）
+
+🧱 技术栈要求
+* Python 3.10+
+* Streamlit（前端界面）
+* Qwen API（LLM调用）
+* python-pptx（PPT生成）
+
+🖥️ 功能模块
+1️⃣ 用户输入界面（Streamlit）
+提供以下输入字段：
+
+- Audience（受众）
+- Stage（汇报阶段）
+- Expected Action（希望对方做什么）
+- Raw Content（原始材料，大文本）
+
+按钮：
+* Generate PPT
+
+2️⃣ LLM处理模块（Qwen API）
+输入：
+* 用户输入内容
+* 固定Prompt模板（如下）
+输出：
+* 结构化Markdown（包含PPT提纲 + 每页内容）
+
+3️⃣ Prompt要求（关键）
+模型必须严格遵循：
+* 结论先行（标题必须是结论句）
+* 内容精炼（禁止废话）
+* 区分：
+    * 决策信息（用于PPT）
+    * 执行信息（标注为“Appendix”）
+输出结构固定为：
+
+1. Context
+2. System Overview / Architecture
+3. Modules (multiple slides)
+4. Deep Dive (only 1 key module)
+5. Action Items
+
+
+4️⃣ PPT生成模块（python-pptx）
+使用预定义模板文件：
+👉 template.pptx
+模板中包含以下layout（通过index或name访问）：
+
+0 - Title + Bullet Points
+1 - Title + Table
+2 - Section Header
+3 - Deep Dive Layout
+
+
+5️⃣ 内容填充逻辑
+根据LLM输出：
+* Context → 使用 layout 0
+* Architecture → layout 1（表格）
+* Modules → 多个 layout 1
+* Deep Dive → layout 3
+* Action → layout 0
+
+6️⃣ 表格生成规则
+如果LLM输出包含结构化数据（如from→to）：
+自动解析为：
+| From | To | Purpose |
+否则使用：
+| Item | Description |
+
+7️⃣ 输出
+* 在页面展示Markdown内容
+* 提供下载按钮： 👉 下载生成的 .pptx 文件
+
+📁 项目结构建议
+
+/app.py                # Streamlit入口
+/llm.py                # Qwen调用
+/ppt_generator.py      # PPT生成逻辑
+/template.pptx         # PPT模板
+/prompt.txt            # Prompt模板
+
+
+⚠️ 关键约束
+* 不允许动态设计PPT布局
+* 所有版式必须来自 template.pptx
+* 不做复杂UI
+* 优先保证内容正确性，而非美观
+
+🚀 期望结果
+用户输入原始材料后：
+👉 1分钟内得到：
+* 一份结构清晰的PPT内容
+* 一个可下载的ppt文件
